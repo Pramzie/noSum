@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>noSum</title>
+  <style>
+    /* ── Reset ────────────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Tokens ───────────────────────────────────────────────────────────── */
+    :root {
+      --y:        #FFE135;
+      --y-dim:    rgba(255,225,53,.11);
+      --y-border: rgba(255,225,53,.28);
+      --bg:       #0d0d0d;
+      --bg2:      #151515;
+      --bg3:      #1d1d1d;
+      --border:   #252525;
+      --text:     #eeebe5;
+      --sub:      #888;
+      --muted:    #555;
+      --green:    #4ade80;
+      --red:      #f87171;
+      --radius:   10px;
+    }
+
+    /* ── Body ─────────────────────────────────────────────────────────────── */
+    body {
+      width: 460px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+      font-size: 13px;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    /* ── Header ───────────────────────────────────────────────────────────── */
+    .hd {
+      padding: 14px 18px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(160deg,#131313,var(--bg));
+    }
+    .logo {
+      width: 30px; height: 30px;
+      background: var(--y);
+      border-radius: 8px;
+      display: grid; place-items: center;
+      font-size: 17px; font-weight: 900;
+      color: #0d0d0d; font-style: italic;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(255,225,53,.25);
+      font-family: Georgia, serif;
+    }
+    .hd-title { font-size: 17px; font-weight: 700; letter-spacing: -.3px; }
+    .hd-sub   { font-size: 10px; color: var(--sub); letter-spacing: .8px; text-transform: uppercase; margin-top: 1px; }
+    .hd-right { margin-left: auto; display: flex; align-items: center; gap: 7px; }
+    .badge {
+      font-size: 10px; font-weight: 600; letter-spacing: .4px;
+      padding: 2px 8px; border-radius: 20px;
+    }
+    .badge-free   { background: rgba(74,222,128,.1);  color: var(--green); border: 1px solid rgba(74,222,128,.22); }
+    .badge-local  { background: rgba(148,163,184,.08); color: #94a3b8;     border: 1px solid rgba(148,163,184,.18); }
+
+    /* ── Tabs ─────────────────────────────────────────────────────────────── */
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      padding: 0 14px;
+      gap: 2px;
+    }
+    .tab {
+      padding: 9px 13px 10px;
+      font-size: 12px; font-weight: 600;
+      color: var(--muted); cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color .15s, border-color .15s;
+      user-select: none; white-space: nowrap;
+    }
+    .tab.active { color: var(--y); border-bottom-color: var(--y); }
+    .tab:hover:not(.active) { color: #aaa; }
+
+    /* ── Panels ───────────────────────────────────────────────────────────── */
+    .panel { display: none; padding: 16px 18px; }
+    .panel.active { display: block; }
+
+    /* ── Source cards ─────────────────────────────────────────────────────── */
+    .src-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 7px; margin-bottom: 13px;
+    }
+    .src-card {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 10px 12px;
+      cursor: pointer; transition: all .15s;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .src-card:hover, .src-card.active {
+      border-color: var(--y-border); background: var(--y-dim);
+    }
+    .src-card .ico  { font-size: 16px; line-height: 1; }
+    .src-card .lbl  { font-size: 12px; font-weight: 600; color: #aaa; }
+    .src-card.active .lbl { color: var(--y); }
+
+    /* ── Mode selector ────────────────────────────────────────────────────── */
+    .mode-row {
+      display: flex; align-items: center; gap: 6px;
+      margin-bottom: 12px;
+    }
+    .mode-label { font-size: 11px; color: var(--sub); margin-right: 2px; }
+    .mode-btn {
+      padding: 4px 11px; border-radius: 20px; border: 1px solid var(--border);
+      background: var(--bg2); color: var(--sub);
+      font-size: 11px; font-weight: 600; cursor: pointer;
+      transition: all .15s;
+    }
+    .mode-btn.active {
+      background: var(--y-dim); border-color: var(--y-border); color: var(--y);
+    }
+    .mode-btn:hover:not(.active) { color: #aaa; border-color: #333; }
+
+    /* ── Buttons ──────────────────────────────────────────────────────────── */
+    .btn {
+      width: 100%; padding: 10px; border-radius: var(--radius);
+      font-family: inherit; font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: all .18s;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      letter-spacing: .2px;
+    }
+    .btn-primary { background: var(--y); color: #0d0d0d; border: none; margin-top: 10px; }
+    .btn-primary:hover:not(:disabled) {
+      background: #f5d900;
+      box-shadow: 0 4px 18px rgba(255,225,53,.3);
+      transform: translateY(-1px);
+    }
+    .btn-primary:disabled { opacity: .38; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    .btn-sm {
+      padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+      border-radius: 8px; cursor: pointer; font-family: inherit;
+      transition: all .15s;
+    }
+    .btn-outline {
+      background: var(--y-dim); color: var(--y);
+      border: 1px solid var(--y-border);
+    }
+    .btn-outline:hover { background: rgba(255,225,53,.18); }
+    .btn-ghost {
+      background: var(--bg2); color: var(--sub);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { border-color: #383838; color: #ccc; }
+    .btn-danger {
+      background: rgba(248,113,113,.08); color: var(--red);
+      border: 1px solid rgba(248,113,113,.2);
+    }
+    .btn-danger:hover { background: rgba(248,113,113,.14); }
+
+    /* ── Textarea ─────────────────────────────────────────────────────────── */
+    textarea {
+      width: 100%; min-height: 110px; resize: vertical;
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: var(--radius); color: var(--text);
+      font-family: inherit; font-size: 13px; line-height: 1.6;
+      padding: 11px 13px; outline: none; transition: border-color .15s;
+    }
+    textarea:focus { border-color: var(--y-border); }
+    textarea::placeholder { color: var(--muted); }
+
+    /* ── PDF drop ─────────────────────────────────────────────────────────── */
+    .pdf-drop {
+      border: 1.5px dashed var(--border); border-radius: var(--radius);
+      padding: 24px 20px; text-align: center; cursor: pointer;
+      transition: all .15s; background: var(--bg2); position: relative;
+    }
+    .pdf-drop:hover, .pdf-drop.drag-over {
+      border-color: var(--y-border); background: var(--y-dim);
+    }
+    .pdf-drop input[type=file] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    .pdf-drop-icon { font-size: 26px; margin-bottom: 7px; }
+    .pdf-drop-text { font-size: 13px; color: #999; font-weight: 500; }
+    .pdf-drop-sub  { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .pdf-meta {
+      display: none; margin-top: 9px;
+      background: var(--bg3); border-radius: 8px; padding: 8px 12px;
+      font-size: 11.5px; color: var(--sub);
+      display: none; align-items: center; gap: 8px;
+    }
+    .pdf-meta.visible { display: flex; }
+    .pdf-meta-name { color: var(--y); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+
+    /* ── Loading ──────────────────────────────────────────────────────────── */
+    .loading { display: none; padding: 28px 0; text-align: center; }
+    .loading.visible { display: block; }
+    .spinner {
+      width: 28px; height: 28px;
+      border: 2.5px solid var(--border); border-top-color: var(--y);
+      border-radius: 50%; animation: spin .75s linear infinite;
+      margin: 0 auto 10px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { font-size: 11.5px; color: var(--sub); letter-spacing: .4px; }
+
+    /* ── Error ────────────────────────────────────────────────────────────── */
+    .err {
+      display: none; margin-top: 10px;
+      background: rgba(248,113,113,.07); border: 1px solid rgba(248,113,113,.2);
+      border-radius: var(--radius); padding: 11px 13px;
+      font-size: 12px; color: var(--red); line-height: 1.55;
+    }
+    .err.visible { display: block; }
+
+    /* ── Results ──────────────────────────────────────────────────────────── */
+    .results { display: none; }
+    .results.visible { display: block; animation: fadeUp .25s ease; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+    .res-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin: 14px 0 10px; flex-wrap: wrap; gap: 6px;
+    }
+    .res-title { font-size: 14px; font-weight: 700; }
+
+    .res-meta {
+      display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+    }
+    .meta-pill {
+      font-size: 10px; padding: 2px 8px; border-radius: 20px;
+      background: var(--bg3); color: var(--sub); border: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
+    }
+    .meta-pill.time { color: #94a3b8; border-color: rgba(148,163,184,.2); }
+
+    /* ── Bullets ──────────────────────────────────────────────────────────── */
+    .bullets {
+      list-style: none; padding: 0; margin: 0 0 14px;
+      border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
+    }
+    .bullets li {
+      padding: 10px 14px 10px 32px; position: relative;
+      line-height: 1.65; font-size: 13px; color: #ddd;
+      border-bottom: 1px solid var(--border);
+    }
+    .bullets li:last-child { border-bottom: none; }
+    .bullets li::before {
+      content: "◆"; position: absolute; left: 11px; top: 13px;
+      color: var(--y); font-size: 8px;
+    }
+    /* Hover to read full sentence on long bullets */
+    .bullets li:hover { background: var(--bg2); }
+
+    /* ── Keywords ─────────────────────────────────────────────────────────── */
+    .kw-section { margin-bottom: 12px; }
+    .section-lbl {
+      font-size: 9.5px; letter-spacing: 1.4px; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 7px;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip {
+      background: var(--y); color: #111; padding: 3px 9px;
+      border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: .2px;
+    }
+
+    /* ── Action row ───────────────────────────────────────────────────────── */
+    .act-row {
+      display: flex; gap: 7px; flex-wrap: wrap; margin-top: 2px;
+    }
+    .act-row .btn-sm { flex: 1; min-width: 80px; text-align: center; justify-content: center; display: flex; align-items: center; gap: 5px; }
+
+    /* ── Source link ──────────────────────────────────────────────────────── */
+    .src-link {
+      display: none; margin-top: 10px;
+      font-size: 11px; color: var(--sub);
+      align-items: center; gap: 5px;
+    }
+    .src-link.visible { display: flex; }
+    .src-link a { color: #94a3b8; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 340px; }
+    .src-link a:hover { text-decoration: underline; color: var(--y); }
+
+    /* ── Char counter ─────────────────────────────────────────────────────── */
+    .char-row {
+      display: flex; justify-content: space-between;
+      align-items: center; margin-top: 4px;
+    }
+    .char-cnt { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    /* ── About ────────────────────────────────────────────────────────────── */
+    .info-item {
+      display: flex; gap: 10px; align-items: flex-start;
+      padding: 10px 12px; background: var(--bg2);
+      border-radius: var(--radius); margin-bottom: 7px;
+      border: 1px solid var(--border);
+    }
+    .info-ico { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+    .info-body strong { display: block; font-size: 12px; font-weight: 700; margin-bottom: 2px; }
+    .info-body span { font-size: 11.5px; color: var(--sub); line-height: 1.55; }
+    .tip-box {
+      background: var(--y-dim); border: 1px solid var(--y-border);
+      border-radius: var(--radius); padding: 10px 13px; margin-bottom: 7px;
+      font-size: 12px; color: #ccc; line-height: 1.6;
+    }
+    .tip-box strong { color: var(--y); }
+
+    /* ── Scrollbar ────────────────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────────────────────── -->
+<div class="hd">
+  <div class="logo">n</div>
+  <div>
+    <div class="hd-title">noSum</div>
+    <div class="hd-sub">Smart Summarizer</div>
+  </div>
+  <div class="hd-right">
+    <span class="badge badge-local">🔒 Local</span>
+    <span class="badge badge-free">Free</span>
+  </div>
+</div>
+
+<!-- ── Tabs ────────────────────────────────────────────────────────────────── -->
+<div class="tabs">
+  <div class="tab active" data-panel="page">Page / Select</div>
+  <div class="tab" data-panel="text">Paste Text</div>
+  <div class="tab" data-panel="pdf">PDF</div>
+  <div class="tab" data-panel="about">Guide</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     PAGE / SELECTION PANEL
+══════════════════════════════════════════════════════════════════════════════ -->
+<div class="panel active" id="panel-page">
+
+  <div class="src-grid">
+    <div class="src-card active" id="src-selection">
+      <span class="ico">✂️</span>
+      <span class="lbl">Selected Text</span>
+    </div>
+    <div class="src-card" id="src-page">
+      <span class="ico">🌐</span>
+      <span class="lbl">Full Page</span>
+    </div>
+  </div>
+
+  <div class="mode-row">
+    <span class="mode-label">Length:</span>
+    <button class="mode-btn" data-mode="brief">Brief</button>
+    <button class="mode-btn active" data-mode="auto">Auto</button>
+    <button class="mode-btn" data-mode="detailed">Detailed</button>
+  </div>
+
+  <button class="btn btn-primary" id="btn-page">✦ Summarize</button>
+
+  <div class="loading" id="loading-page">
+    <div class="spinner"></div>
+    <div class="loading-text">Analyzing content…</div>
+  </div>
+  <div class="err" id="err-page"></div>
+
+  <div class="results" id="results-page">
+    <div class="res-header">
+      <span class="res-title">Summary</span>
+      <div class="res-meta">
+        <span class="meta-pill" id="wc-page">—</span>
+        <span class="meta-pill time" id="rt-page">—</span>
+      </div>
+    </div>
+    <ul class="bullets" id="bullets-page"></ul>
+    <div class="kw-section">
+      <div class="section-lbl">Key Terms &amp; Phrases</div>
+      <div class="chips" id="chips-page"></div>
+    </div>
+    <div class="act-row">
+      <button class="btn-sm btn-outline" id="hl-page-btn">✦ Highlight</button>
+      <button class="btn-sm btn-ghost"   id="copy-md-page">⎘ Copy (MD)</button>
+      <button class="btn-sm btn-ghost"   id="copy-page-btn">⎘ Copy</button>
+      <button class="btn-sm btn-danger"  id="reset-page-btn">↺ Reset</button>
+    </div>
+    <div class="src-link" id="src-link-page">
+      <span>🔗</span><a href="#" id="src-link-page-a" target="_blank"></a>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     PASTE TEXT PANEL
+══════════════════════════════════════════════════════════════════════════════ -->
+<div class="panel" id="panel-text">
+
+  <div class="mode-row">
+    <span class="mode-label">Length:</span>
+    <button class="mode-btn" data-mode="brief">Brief</button>
+    <button class="mode-btn active" data-mode="auto">Auto</button>
+    <button class="mode-btn" data-mode="detailed">Detailed</button>
+  </div>
+
+  <textarea id="text-input" placeholder="Paste any article, research abstract, notes, or document text here…" rows="7"></textarea>
+  <div class="char-row">
+    <span style="font-size:10px;color:var(--muted)">Plain text only</span>
+    <span class="char-cnt" id="char-cnt">0 chars</span>
+  </div>
+
+  <button class="btn btn-primary" id="btn-text">✦ Summarize Text</button>
+
+  <div class="loading" id="loading-text">
+    <div class="spinner"></div>
+    <div class="loading-text">Analyzing text…</div>
+  </div>
+  <div class="err" id="err-text"></div>
+
+  <div class="results" id="results-text">
+    <div class="res-header">
+      <span class="res-title">Summary</span>
+      <div class="res-meta">
+        <span class="meta-pill" id="wc-text">—</span>
+        <span class="meta-pill time" id="rt-text">—</span>
+      </div>
+    </div>
+    <ul class="bullets" id="bullets-text"></ul>
+    <div class="kw-section">
+      <div class="section-lbl">Key Terms &amp; Phrases</div>
+      <div class="chips" id="chips-text"></div>
+    </div>
+    <div class="act-row">
+      <button class="btn-sm btn-outline" id="hl-text-btn">✦ Highlight on Page</button>
+      <button class="btn-sm btn-ghost"   id="copy-md-text">⎘ Copy (MD)</button>
+      <button class="btn-sm btn-ghost"   id="copy-text-btn">⎘ Copy</button>
+      <button class="btn-sm btn-danger"  id="reset-text-btn">↺ Reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     PDF PANEL
+══════════════════════════════════════════════════════════════════════════════ -->
+<div class="panel" id="panel-pdf">
+
+  <div class="mode-row">
+    <span class="mode-label">Length:</span>
+    <button class="mode-btn" data-mode="brief">Brief</button>
+    <button class="mode-btn active" data-mode="auto">Auto</button>
+    <button class="mode-btn" data-mode="detailed">Detailed</button>
+  </div>
+
+  <div class="pdf-drop" id="pdf-drop">
+    <input type="file" id="pdf-input" accept=".pdf"/>
+    <div class="pdf-drop-icon">📑</div>
+    <div class="pdf-drop-text">Drop a PDF or click to browse</div>
+    <div class="pdf-drop-sub">Processed entirely in your browser — never uploaded</div>
+  </div>
+
+  <div class="pdf-meta" id="pdf-meta">
+    <span>📎</span>
+    <span class="pdf-meta-name" id="pdf-meta-name"></span>
+    <span id="pdf-meta-size" style="margin-left:auto;flex-shrink:0"></span>
+  </div>
+
+  <button class="btn btn-primary" id="btn-pdf" disabled>✦ Summarize PDF</button>
+
+  <div class="loading" id="loading-pdf">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loading-pdf-text">Extracting text from PDF…</div>
+  </div>
+  <div class="err" id="err-pdf"></div>
+
+  <div class="results" id="results-pdf">
+    <div class="res-header">
+      <span class="res-title">Summary</span>
+      <div class="res-meta">
+        <span class="meta-pill" id="wc-pdf">—</span>
+        <span class="meta-pill time" id="rt-pdf">—</span>
+        <span class="meta-pill" id="pages-pdf" style="display:none"></span>
+      </div>
+    </div>
+    <ul class="bullets" id="bullets-pdf"></ul>
+    <div class="kw-section">
+      <div class="section-lbl">Key Terms &amp; Phrases</div>
+      <div class="chips" id="chips-pdf"></div>
+    </div>
+    <div class="act-row">
+      <button class="btn-sm btn-ghost"  id="copy-md-pdf">⎘ Copy (MD)</button>
+      <button class="btn-sm btn-ghost"  id="copy-pdf-btn">⎘ Copy</button>
+      <button class="btn-sm btn-danger" id="reset-pdf-btn">↺ Reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     GUIDE / ABOUT PANEL
+══════════════════════════════════════════════════════════════════════════════ -->
+<div class="panel" id="panel-about">
+
+  <div class="tip-box">
+    <strong>⚡ Quick tip for selected text:</strong> Highlight text on the page <em>before</em> opening noSum.
+    The selection is saved even while the popup is open.
+  </div>
+
+  <div class="info-item">
+    <span class="info-ico">✂️</span>
+    <div class="info-body">
+      <strong>Selected Text</strong>
+      <span>Highlight any passage, open noSum → "Selected Text" → Summarize. Or right-click → "Summarize selected text".</span>
+    </div>
+  </div>
+  <div class="info-item">
+    <span class="info-ico">🌐</span>
+    <div class="info-body">
+      <strong>Full Page</strong>
+      <span>Extracts the main article body from any webpage — ignoring navbars, ads, footers, and reference lists.</span>
+    </div>
+  </div>
+  <div class="info-item">
+    <span class="info-ico">📑</span>
+    <div class="info-body">
+      <strong>PDF</strong>
+      <span>Upload a text-based PDF. Extraction is done locally — no file is ever sent anywhere. Works on most research papers and reports.</span>
+    </div>
+  </div>
+  <div class="info-item">
+    <span class="info-ico">📏</span>
+    <div class="info-body">
+      <strong>Summary Length</strong>
+      <span><strong>Brief</strong> — 3–4 key points. <strong>Auto</strong> — scales with content length. <strong>Detailed</strong> — up to 10–12 points covering all major topics.</span>
+    </div>
+  </div>
+  <div class="info-item">
+    <span class="info-ico">🌟</span>
+    <div class="info-body">
+      <strong>Keyword Highlighting</strong>
+      <span>After summarizing, click "Highlight" to mark key terms and phrases in yellow on the live page. Click again to remove.</span>
+    </div>
+  </div>
+  <div class="info-item">
+    <span class="info-ico">🔒</span>
+    <div class="info-body">
+      <strong>100% Private</strong>
+      <span>All processing runs locally using a LexRank + MMR algorithm. No API keys, no servers, no data collection.</span>
+    </div>
+  </div>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
